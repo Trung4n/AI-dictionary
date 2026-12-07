@@ -277,6 +277,12 @@ def hierarchy_cells(per_run: dict, runs: list[str], target: str) -> list[str]:
 
 
 def table_hierarchy() -> None:
+    for short in (False, True):
+        _table_hierarchy(short)
+
+
+def _table_hierarchy(short: bool) -> None:
+    """short: unseen countries at precision 0.95 only (page-limited report)."""
     final = load("final_v1_test/results.json")["sets"]
     lines = []
     for set_name, label in (("test", "Test split"), ("unseen_countries", "Unseen countries")):
@@ -284,7 +290,7 @@ def table_hierarchy() -> None:
         if lines:
             lines.append(r"\midrule")
         lines.append(f"\\multicolumn{{8}}{{l}}{{\\emph{{{label}}}}} \\\\")
-        for target in ("0.95", "0.9"):
+        for target in (("0.95",) if short and set_name == "unseen_countries" else ("0.95", "0.9")):
             for model, runs in (("GRU uniform", ["gru_uniform_s42", "gru_uniform_s43"]), ("CNN prefix", ["cnn_prefix_s42", "cnn_prefix_s43"])):
                 lines.append(f"{float(target):.2f} & {model} & " + " & ".join(hierarchy_cells(per_run, runs, target)) + r" \\")
     body = r"""\begin{table}[t]
@@ -304,7 +310,7 @@ Target & Model & semantic & flat & random & shape & Gain & Prec. \\
 \end{tabular}
 \end{table}
 """
-    write_table("tab_hierarchy", "reports/final_v1_test/results.json", body)
+    write_table("tab_hierarchy_short" if short else "tab_hierarchy", "reports/final_v1_test/results.json", body)
 
 
 RECOGNIZED_ROWS = [("method vs baseline, GRU uniform", "Method vs baseline, GRU uniform"),
@@ -693,7 +699,24 @@ def _v1_value(v1: dict, kind: str, name: str):
     return None if row is None or row.get("difference") is None else row["difference"]
 
 
+# Rows left out of the short table in the page-limited report (the extended version keeps them all).
+REPLICATION_SHORT_SKIP = {
+    "uniform minus prefix, GRU",
+    "confidence head vs max softmax, GRU uniform",
+    "semantic vs random tree, GRU uniform @ 0.95",
+    "semantic vs shape tree, GRU uniform @ 0.9",
+    "baseline, all data vs 600k",
+    "semantic tree vs flat, ImageNet ResNet-18 @ 0.95",
+    "semantic vs shape tree, ImageNet ResNet-18 @ 0.9",
+}
+
+
 def table_replication() -> None:
+    for short in (False, True):
+        _table_replication(short)
+
+
+def _table_replication(short: bool) -> None:
     needed = ["final_v2_test_v2/results.json", "bootstrap_v2/results.json"]
     if not all((REPORTS / n).is_file() for n in needed):
         print("skip tab_test_v2: reports/final_v2_test_v2 or bootstrap_v2 not there yet")
@@ -703,7 +726,13 @@ def table_replication() -> None:
     boot = load("bootstrap_v2/results.json")["sets"]["test_v2"]
     ci = {r["name"]: r for r in boot["anytime_comparisons"] + boot["hierarchy_comparisons"] if r.get("difference") is not None}
     lines = []
+    pending = None
     for section, kind, name, label in REPLICATION:
+        if short and name in REPLICATION_SHORT_SKIP:
+            pending = section or pending
+            continue
+        section = section or pending
+        pending = None
         if section:
             if lines:
                 lines.append(r"\midrule")
@@ -723,12 +752,12 @@ def table_replication() -> None:
     body = r"""\begin{table}[t]
 \centering
 \caption{Replication on test\_v2, 300{,}000 fresh drawings opened once after every model was trained
-(Sect.~\ref{sec:setup-splits}). Differences A $-$ B, mean of two seeds, thresholds from validation.
+(Sect.~\ref{sec:setup}). Differences A $-$ B, mean of two seeds, thresholds from validation.
 Bracketed: 95\% bootstrap interval over test\_v2 drawings. The first column repeats final\_v1 (the
 original test split) where the comparison existed.}
 \label{tab:replication}
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{p{5.4cm}rl}
+\begin{tabular}{""" + ("p{4.9cm}rl" if short else "p{5.4cm}rl") + r"""}
 \toprule
 Comparison & Test (v1) & test\_v2 \\
 \midrule
@@ -737,7 +766,11 @@ Comparison & Test (v1) & test\_v2 \\
 \end{tabular}
 \end{table}
 """
-    write_table("tab_replication", "reports/final_v1_test, reports/final_v2_test_v2, reports/bootstrap_v2", body)
+    if short:
+        body = body.replace("The first column repeats final\\_v1 (the\noriginal test split) where the comparison existed.",
+                            "Test (v1): the original test split, where the comparison existed. Full table in the extended version.")
+    write_table("tab_replication_short" if short else "tab_replication",
+                "reports/final_v1_test, reports/final_v2_test_v2, reports/bootstrap_v2", body)
 
 
 CONVERGENCE_ROWS = [("gru_uniform", "600k, 9.4k steps", "baseline"),

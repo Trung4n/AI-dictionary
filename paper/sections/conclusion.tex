@@ -1,36 +1,26 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-Early recognition of sketches is easy to overstate. Truncating drawings that were normalised as
-finished drawings hands the model their final size; with the finished frame, early top-1 was more
-than ten points higher, and per-prefix rescaling still leaked enough to be visible in the
-coordinates. Once inputs are made fair, learning when to guess was harder than we expected: a
-ConfidNet-style head with a prefix-consistency loss did not beat the maximum softmax probability
-at equal compute, because two-prefix training and consistency cost late accuracy, which is where
-most accuracy is earned. Two simpler tools did work. Distribution-free calibration gives stopping
-thresholds whose accuracy loss is bounded, and it held on test and largely on unseen countries.
-Answering the most specific safe node of a class tree gives a player useful information earlier,
-mostly for groups whose members also start alike.
-
-For a deployed guesser we would therefore use the CNN with prefix input (test top-1 83.9\% at
-the end of the drawing), max-softmax stopping with a calibrated threshold, and the semantic tree;
-the uniform-input GRU is the sequence alternative with the least leak. Two stronger options are
-confirmed on the fresh test set: the ImageNet-pretrained ResNet-18 (84.9\% top-1, AUC 0.511) and the
-GRU trained on all the data (83.9\%, AUC 0.501). Every conclusion above holds for them and on that
-test set. Future work should cut prefixes from raw strokes to remove the leak entirely, measure
-earliness in time, train learned stopping even longer, and control the gap per class.
+Early sketch recognition is easy to overstate: prefixes of drawings normalised as finished drawings
+leak their final size, worth more than ten points of early top-1. With fair inputs, a learned
+confidence head with a consistency loss did not beat the maximum softmax probability, because it
+costs late accuracy, where most accuracy is earned. Two simpler tools worked: distribution-free
+thresholds bound the accuracy lost by answering early, and a semantic class tree gives useful
+information earlier. For a deployed
+guesser we would use the CNN (or the ImageNet-pretrained ResNet-18) with prefix input, calibrated
+max-softmax stopping and the semantic tree. Future work should cut prefixes from raw strokes,
+measure earliness in time, train learned stopping longer and control the gap per class.
 
 \paragraph{Code, data and checkpoints.}
-Code, configuration files, every reported number (\texttt{reports/}) and the scripts that produce
-this paper's tables and figures (\texttt{paper/make\_assets.py}) are at
-\url{https://github.com/Trung4n/AI-dictionary} (branch \texttt{pipeline-step1}), with instructions
-for obtaining the data. The 35 trained checkpoints and their validation predictions are at
-\url{https://www.kaggle.com/datasets/kittrnmuhaha/ai-pictionary-checkpoints-ds} (CC~BY~4.0).
+Code, configurations, every reported number (\texttt{reports/}), the scripts that produce the
+tables and figures, and an extended version of this report are at
+\url{https://github.com/Trung4n/AI-dictionary} (branch \texttt{pipeline-step1}); the 35 trained
+checkpoints are at \url{https://www.kaggle.com/datasets/kittrnmuhaha/ai-pictionary-checkpoints-ds}
+(CC~BY~4.0).
 
 \paragraph{Use of AI assistance.}
-% TODO(team): adjust to what each member actually used.
-The team used Claude (Anthropic), an AI assistant, to help write and review code, design
-experiment configurations, run and monitor the Kaggle notebooks, check references and draft
-parts of this report. All experiments were run on our accounts, every number was produced by
-the code in the repository, and the team reviewed the text and is responsible for all claims.
-No proprietary model is part of the proposed method.
+The team used Claude (Anthropic), an AI assistant, to help write and review code, design experiment
+configurations, run and monitor the Kaggle notebooks, check references and draft and shorten parts
+of this report. All experiments were run on our accounts, every number was produced by the code in
+the repository, and the team reviewed the text and is responsible for all claims. No proprietary
+model is part of the proposed method.

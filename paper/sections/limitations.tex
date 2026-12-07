@@ -1,37 +1,16 @@
 \section{Limitations}
 \label{sec:limits}
 
-\paragraph{Scale of the study.} We use 100 classes and train on 6{,}000 drawings per class, about a
-quarter of the training split, with two seeds. These models are under-trained (twice the steps
-add 0.024 AUC). Trained on all the data for 3.75 times the steps, the method still loses, by 0.008,
-but it was still improving faster than the baseline, so we cannot exclude that it would catch up
-with much longer training. Seed ranges are small next to the reported differences, but two seeds
-give no interval over data resampling.
-
-\paragraph{The leak is reduced, not removed.} Uniform resampling removes the lattice and point
-density but not the simplification facets: on the two classes with a clean reference, resampled
-sequences still predict the size ratio better than clean ones. The raster model keeps a similar
-residual whose effect on accuracy we did not measure. The only complete fix is to cut prefixes
-from the raw strokes and simplify them afterwards, which needs the raw files (about 53\,GiB for 99 of our 100
-classes). The 1.2-point cost of resampling mixes leak removal with lost detail.
-
-\paragraph{Ink is not time.} Earliness is measured in ink, which correlated only 0.55 with time on
-the two classes we checked, and 100\% ink is where the game stopped, which for 91.8\% of drawings is
-when Google's model recognised it. A guesser that is ``early'' in ink may not be early in a real
-game.
-
-\paragraph{Guarantees.} The accuracy-gap bound is marginal over drawings and assumes calibration
-and test drawings are exchangeable. It says nothing about individual classes, and it does not cover
-shifts such as new countries, where it held in 15 of 16 cases without a formal reason to. The
-hierarchy's precision target is met only in estimate; under the country shift it fell to about
-0.94.
-
-\paragraph{Controls and evaluation.} The shape tree comes from a class-selection analysis whose
-statistics may include drawings now in the validation split, so that control may be slightly
-favoured. The checkpoint-selection subset (200 validation drawings per class) can overlap the
-calibration and evaluation halves, which makes validation numbers slightly optimistic; the test
-numbers are not affected. The AUC uses mean earliness and an envelope taken on the evaluation
-drawings. Only five held-out countries were tested, none from Africa or South America. The
-off-the-shelf ResNet-18 and the longer runs were added after the first test evaluation and are
-tested only on test\_v2, drawn from the same files as split v1, so it guards against overfitting
-to a test sample but not against a shift of data source.
+\textbf{Scale.} We use 100 classes, two seeds and, except for one pair, a quarter of the training
+split. The models are under-trained, and the method was still improving faster than the baseline
+after 3.75 times the steps, so we cannot exclude that much longer training would close the gap.
+\textbf{The leak is reduced, not removed.} Resampling keeps the simplification facets, the
+raster's residual leak is not measured in accuracy, and the 1.2-point cost mixes leak removal with
+lost detail; only cutting prefixes from the raw strokes (about 53\,GiB) would remove it.
+\textbf{Ink is not time,} and 100\% ink is where the game stopped, so ``early'' in ink may not be
+early in a real game. \textbf{Guarantees} are marginal over drawings and assume exchangeability;
+they say nothing per class or under shift, and the tree's precision target is met only in estimate.
+\textbf{Controls.} The shape tree comes from an analysis that may include validation drawings; the
+checkpoint-selection subset overlaps the validation halves, so validation numbers are slightly
+optimistic (test numbers are not). Only five held-out countries were tested, none from Africa or
+South America, and test\_v2 comes from the same source as split v1.

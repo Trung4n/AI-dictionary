@@ -10,10 +10,17 @@
 \usepackage{xcolor}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,fit}
-\usepackage{url}
+\usepackage{xurl}  % lets long URLs break
 \usepackage[hidelinks]{hyperref}
+\usepackage{etoolbox}
+\AtBeginEnvironment{table}{\small}  % table bodies in 9pt to fit the page limit; template unchanged
 
 \graphicspath{{figures/}}
+% Let LaTeX place more than one float per page (standard float parameters; template unchanged).
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
 \newcommand{\ink}{\rho}  % fraction of the drawing's ink drawn so far
 
 \begin{document}
@@ -22,10 +29,13 @@
 for Early Sketch Recognition}
 \titlerunning{When to Guess a Doodle}
 
-% TODO(team): full names, in the order the team agrees; student IDs if the course asks for them.
-\author{Kiet Tran \and Member Two \and Member Three}
-\authorrunning{K. Tran et al.}
-% TODO(team): confirm faculty and university names.
+\author{
+Kiet Gia Tran \and
+An Trung Nguyen \and
+Thu Thi Minh Ho \and
+An Vu Quoc Nguyen
+}
+\authorrunning{K. G. Tran et al.}
 \institute{Faculty of Computer Science and Engineering, Ho Chi Minh City University of Technology
 (HCMUT), VNU-HCM, Vietnam\\
 \email{kiettran05.py@gmail.com}}
