@@ -1,0 +1,37 @@
+# Settings shared by both baselines. They differ only under `model` and in the
+# input settings that belong to each model.
+extends: base.yaml
+
+data:
+  order_encoding: true  # CNN: draw earlier strokes brighter, so the image keeps stroke order
+  max_len: 256          # GRU: longer drawings are thinned, not cut off
+  num_workers: 4
+  input_norm: prefix    # prefix, full_bbox or resampled; see quickdraw_exp/views.py
+  resample_spacing: 16  # canvas units between points, for input_norm=resampled
+  resample_step: null   # GRU only: quickdraw.transforms.resample_uniform at this step (8.0 = RESAMPLE_STEP); null keeps the stored points
+
+train:
+  epochs: 10
+  batch_size: 512
+  lr: 0.001
+  weight_decay: 0.01
+  warmup_steps: 500
+  grad_clip: 1.0
+  amp: true
+  train_subset: null    # number of training drawings; null uses all of them
+  views_per_drawing: 1  # prefixes of each drawing per step; batch_size counts prefixes
+  consistency_weight: 0.0  # pull earlier prefixes toward later ones (needs views_per_drawing > 1)
+  confidence_weight: 1.0   # weight of the confidence head's loss, if the model has a head
+  log_every: 50
+
+eval:
+  fracs: [0.1, 0.25, 0.5, 0.75, 1.0]
+  subset_per_class: 300 # used after each epoch to pick the best checkpoint
+  batch_size: 1024
+  final_per_class: null # drawings per class in the final validation; null uses all of them
+
+checkpoint:
+  every_minutes: 20
+
+budget:
+  max_minutes: null     # stop and save after this long; resume with --resume

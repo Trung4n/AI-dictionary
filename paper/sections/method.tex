@@ -1,0 +1,113 @@
+\section{Proposed Method}
+\label{sec:method}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize, node distance=3mm and 4mm,
+  box/.style={draw, rounded corners=1pt, align=center, inner sep=2pt, minimum height=6mm},
+  arr/.style={-{Stealth[length=1.6mm]}, thick}]
+\node[box] (in) {prefix $P_{1:k}$\\(causal checkpoint)};
+\node[box, right=of in] (norm) {normalise\\$N(P_{1:k})$, $U(\cdot)$};
+\node[box, right=of norm] (enc) {encoder\\GRU / ResNet};
+\node[box, right=of enc] (cls) {linear\\softmax};
+\node[box, below=of cls] (head) {head\\$[\mathrm{sg}(\mathbf h);\mathrm{top}_3]$\\MLP, $\sigma$};
+\node[box, right=of cls] (stop) {stop if\\$s \ge \hat\tau_\epsilon$};
+\node[box, right=of stop] (tree) {answer most\\specific node\\with $q(v)\ge\tau$};
+\draw[arr] (in) -- (norm);
+\draw[arr] (norm) -- (enc);
+\draw[arr] (enc) -- node[above] {$\mathbf h$} (cls);
+\draw[arr] (enc) |- (head);
+\draw[arr] (cls) -- node[above] {$\mathbf q$} (stop);
+\draw[arr, dashed] (cls) -- (head);
+\draw[arr] (head) -| node[pos=0.25, below] {$c$} (stop);
+\draw[arr] (stop) -- (tree);
+\end{tikzpicture}
+\caption{The guesser at one checkpoint. The stopping score $s$ is the max softmax, the margin or
+the head's confidence $c$; $\hat\tau_\epsilon$ is calibrated on validation data
+(Sect.~\ref{sec:method-risk}); the tree answer has its own threshold. Dashed: detached input.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Task and notation}
+A drawing is a sequence of points $P = (p_1,\dots,p_T)$, $p_t \in \mathbb{R}^2$, with a flag
+marking the last point of each stroke, and a label $y \in \{1,\dots,C\}$, $C = 100$. The
+\emph{ink fraction} $\ink_k$ is the stroke length drawn up to point $k$ divided by the total. A
+guesser is queried at causal checkpoints $k_1 < \dots < k_m = T$ (the end of every stroke and every
+8 points, at most 40). At checkpoint $j$ it sees only the prefix $P_{1:k_j}$ and returns class
+probabilities $\mathbf{q}_j$ and a stopping score $s_j$. With threshold $\tau$, the \emph{stopping
+rule} answers $\arg\max_c q_{j^\ast,c}$ at the first checkpoint $j^\ast$ with $s_{j^\ast} \ge \tau$,
+or at the end. Over a set of drawings it has an accuracy and an \emph{earliness}, the mean
+$\ink_{k_{j^\ast}}$. Sweeping $\tau$ traces a curve with upper envelope
+$F(e) = \max_{\tau}\{\mathrm{acc}(\tau) : \mathrm{earliness}(\tau) \le e\}$; our primary metric for
+when to guess is its area, $\mathrm{AUC} = \frac{1}{101}\sum_{i=0}^{100} F(i/100)$ (higher is
+better). We compare three scores: the maximum softmax probability (\emph{max softmax}, the
+baseline~\cite{hendrycks2017baseline}), the margin between the two largest probabilities, and a
+learned confidence (Sect.~\ref{sec:method-head}).
+
+\subsection{Input normalisation and the scale leak}
+\label{sec:method-norm}
+Let $N(\cdot)$ shift a point set to the origin and scale its longer side to 255, as in the
+released data~\cite{quickdraw_dataset}. For a prefix $P_{1:k}$ we compare three inputs:
+\begin{equation}
+\text{full\_bbox: } N(P)_{1:k}, \qquad \text{prefix: } N(P_{1:k}), \qquad
+\text{uniform: } U(N(P_{1:k})).
+\end{equation}
+\emph{full\_bbox} cannot exist while drawing and only measures the leak. \emph{prefix}, the usual
+choice, still leaks because the stored drawings were
+processed as finished drawings: (i) integer coordinates put a rescaled prefix on a lattice whose
+step reveals its relative size; (ii) point spacing grows by the same factor; (iii)
+Ramer--Douglas--Peucker simplification ($\epsilon = 2$~\cite{douglas1973}) was applied at the
+finished scale, so a magnified prefix shows coarser facets. $U$ removes (i) and (ii) by replacing
+every stroke of length $L$ with the midpoints of $\lceil L/8 \rceil$ equal arcs; (iii) is part of
+the geometry and remains.
+
+\subsection{Models, confidence head and consistency loss}
+\label{sec:method-head}
+\textbf{Sequence model:} a causal GRU~\cite{cho2014gru} (2 layers, 256 units, 0.82M parameters) on
+stroke-3 steps $(\Delta x, \Delta y, \text{pen lift})$, at most 256; its last state $\mathbf{h}$
+feeds a linear classifier. \textbf{Raster model:} a ResNet-18 layout~\cite{he2016resnet} with base
+width 32 (2.82M parameters) on a $64\times64$ image in which stroke $i$ has intensity
+$255-13\min(i,10)$, so drawing order is kept.
+
+The method (Fig.~\ref{fig:arch}) adds a head that reads detached features and the three largest
+probabilities,
+$c = \sigma(\mathbf{w}_2^\top \mathrm{ReLU}(W_1[\mathrm{sg}(\mathbf{h});
+\mathrm{top}_3(\mathrm{sg}(\mathbf{q}))] + \mathbf{b}_1) + b_2)$, with 64 hidden units and
+$\mathrm{sg}$ the stop-gradient, so it cannot change the classifier; following
+ConfidNet~\cite{corbiere2019confidnet} it regresses the probability given to the true class. Each
+step draws two prefixes of a drawing with ink $\ink^{(1)} < \ink^{(2)}$, uniform in $[0.05, 1]$,
+and minimises over $B$ drawings
+\begin{equation}
+\mathcal{L} = \frac{1}{2B}\sum_{i,v}\mathrm{CE}\big(\mathbf{q}_i^{(v)}, y_i\big)
++ \frac{\lambda}{B}\sum_i \mathrm{KL}\big(\mathrm{sg}(\mathbf{q}_i^{(2)}) \,\big\|\, \mathbf{q}_i^{(1)}\big)
++ \frac{\mu}{2B}\sum_{i,v}\big(c_i^{(v)} - \mathrm{sg}(q^{(v)}_{i,y_i})\big)^2,
+\label{eq:loss}
+\end{equation}
+with $\lambda = 0.5$, $\mu = 1$. Consistency pulls the shorter prefix toward the longer one, so that
+stable early predictions allow earlier, safer stops.
+
+\subsection{Stopping with a guaranteed accuracy gap}
+\label{sec:method-risk}
+Following Ringel et al.~\cite{ringel2024early} (marginal version), the \emph{accuracy gap} of
+threshold $\tau$ is the share of drawings whose final answer is right but whose early answer is
+wrong, $G(\tau) = \frac{1}{n}\sum_{i} \mathbf{1}[\hat y_{i,m} = y_i]\,
+\mathbf{1}[\hat y_{i,j^\ast(\tau)} \ne y_i]$. On a calibration set we test thresholds from the
+highest down (fixed-sequence testing, as in Learn then Test~\cite{angelopoulos2021ltt}) while the
+one-sided Clopper--Pearson bound~\cite{clopper1934} of level $1-\delta$ on $G(\tau)$ stays at most
+$\epsilon$; $\hat\tau_\epsilon$ is the last accepted threshold. If calibration and test drawings are
+exchangeable, the population gap exceeds $\epsilon$ with probability at most $\delta$. We use
+$\delta = 0.05$ and $\epsilon \in \{2\%, 5\%\}$. Shifts such as new countries are not covered.
+
+\subsection{Coarse-to-fine answers on a class tree}
+\label{sec:method-tree}
+A tree groups the classes into subgroups and groups; node $v$ covers classes $S_v$ and has
+probability $q(v) = \sum_{c \in S_v} q_c$. The hierarchical rule answers the most specific node
+with $q(v) \ge \tau$ or stays silent; the flat rule answers the top class only when $q_c \ge \tau$.
+A correct answer earns $r(v) = 1 - \log|S_v|/\log C$ (1 for a class, 0.34 for the 21-class animal
+group), a wrong answer or silence 0~\cite{deng2012hedging}. Holding each reward until the next
+checkpoint gives the \emph{reward area} $R = \sum_{j} r_j(\ink_{k_{j+1}} - \ink_{k_j})$, with
+$\ink_{k_{m+1}} := 1$, averaged over drawings. Per tree and rule, $\tau$ is the lowest grid value
+whose calibration answers are right at least 95\% (or 90\%) of the time (no guarantee). The \emph{semantic} tree (10 groups, 28 subgroups) follows
+everyday meaning and was frozen before any result; controls are a \emph{random} tree of the same
+shape with shuffled classes (5 shuffles) and a \emph{shape} tree of early-drawing shape clusters.

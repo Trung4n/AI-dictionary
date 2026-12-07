@@ -1,0 +1,18 @@
+\begin{abstract}
+A Pictionary player must guess a drawing before it is finished and decide when a guess is safe.
+We study this task on a 100-class subset of Quick, Draw! with a recurrent model on strokes and a
+convolutional model on rasters, and report three findings. First, the released drawings were
+rescaled as finished drawings, so cutting them into prefixes leaks the size of the final drawing:
+with the finished frame, early accuracy is overstated by more than ten points, and even per-prefix
+rescaling leaves traces, which uniform resampling largely removes at a small cost. Second, a
+learned confidence head trained with a prefix-consistency loss did not decide when to guess better
+than the maximum softmax probability at equal compute: it gains accuracy early in the drawing but
+loses more later, where most accuracy is earned. Distribution-free thresholds calibrated on
+validation data nevertheless bound the accuracy lost by answering early. Third, answering the most
+specific safe node of a semantic class tree gives more information earlier than answering classes
+only, mainly for classes that both look alike and share a meaning. These conclusions hold on
+unseen countries, with longer training, with an ImageNet-pretrained backbone and on a second,
+fresh test set.
+\keywords{Sketch recognition \and Early classification \and Selective prediction \and
+Risk control \and Data leakage}
+\end{abstract}

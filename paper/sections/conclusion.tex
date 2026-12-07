@@ -1,0 +1,26 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+Early sketch recognition is easy to overstate: prefixes of drawings normalised as finished drawings
+leak their final size, worth more than ten points of early top-1. With fair inputs, a learned
+confidence head with a consistency loss did not beat the maximum softmax probability, because it
+costs late accuracy, where most accuracy is earned. Two simpler tools worked: distribution-free
+thresholds bound the accuracy lost by answering early, and a semantic class tree gives useful
+information earlier. For a deployed
+guesser we would use the CNN (or the ImageNet-pretrained ResNet-18) with prefix input, calibrated
+max-softmax stopping and the semantic tree. Future work should cut prefixes from raw strokes,
+measure earliness in time, train learned stopping longer and control the gap per class.
+
+\paragraph{Code, data and checkpoints.}
+Code, configurations, every reported number (\texttt{reports/}), the scripts that produce the
+tables and figures, and an extended version of this report are at
+\url{https://github.com/Trung4n/AI-dictionary} (branch \texttt{pipeline-step1}); the 35 trained
+checkpoints are at \url{https://www.kaggle.com/datasets/kittrnmuhaha/ai-pictionary-checkpoints-ds}
+(CC~BY~4.0).
+
+\paragraph{Use of AI assistance.}
+The team used Claude (Anthropic), an AI assistant, to help write and review code, design experiment
+configurations, run and monitor the Kaggle notebooks, check references and draft and shorten parts
+of this report. All experiments were run on our accounts, every number was produced by the code in
+the repository, and the team reviewed the text and is responsible for all claims. No proprietary
+model is part of the proposed method.

@@ -1,0 +1,57 @@
+% CO3133 Deep Learning Bootcamp report. Springer LNCS template, unchanged (no margin or font edits).
+% In Prism: create the project from the official LNCS template (it provides llncs.cls and
+% splncs04.bst), then upload this file, sections/, tables/, figures/ and references.bib.
+\documentclass[runningheads]{llncs}
+
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\usepackage{xurl}  % lets long URLs break
+\usepackage[hidelinks]{hyperref}
+\usepackage{etoolbox}
+\AtBeginEnvironment{table}{\small}  % table bodies in 9pt to fit the page limit; template unchanged
+
+\graphicspath{{figures/}}
+% Let LaTeX place more than one float per page (standard float parameters; template unchanged).
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\newcommand{\ink}{\rho}  % fraction of the drawing's ink drawn so far
+
+\begin{document}
+
+\title{When to Guess a Doodle: Scale Leakage, Stopping Rules and Coarse-to-Fine Answers
+for Early Sketch Recognition}
+\titlerunning{When to Guess a Doodle}
+
+\author{
+Kiet Gia Tran \and
+An Trung Nguyen \and
+Thu Thi Minh Ho \and
+An Vu Quoc Nguyen
+}
+\authorrunning{K. G. Tran et al.}
+\institute{Faculty of Computer Science and Engineering, Ho Chi Minh City University of Technology
+(HCMUT), VNU-HCM, Vietnam\\
+\email{kiettran05.py@gmail.com}}
+
+\maketitle
+
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/related_work}
+\input{sections/method}
+\input{sections/setup}
+\input{sections/results}
+\input{sections/limitations}
+\input{sections/conclusion}
+
+\bibliographystyle{splncs04}
+\bibliography{references}
+
+\end{document}

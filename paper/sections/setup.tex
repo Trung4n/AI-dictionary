@@ -1,0 +1,68 @@
+\section{Experimental Setup}
+\label{sec:setup}
+
+\paragraph{Data.} We use the \texttt{train\_simplified} files of the Kaggle Quick, Draw!
+competition~\cite{kaggle_quickdraw} (Google's dataset~\cite{quickdraw_dataset}, CC~BY~4.0), drawn
+in an online game within 20 seconds while a network tries to guess the word. We keep 100 of the 345 classes, chosen from an analysis of early
+drawing shape (76 confusable early with another class, 24 controls), and 30{,}000 drawings per
+class. The median drawing has 4 strokes and 41 points. No \texttt{key\_id} repeats, but 39
+groups of identical strokes carry different labels; we drop all 99 rows. 8.24\% of drawings were not
+recognised by the game (2.3\% for \emph{triangle} to 18.5\% for \emph{bat}); 44.3\% come from the
+US. A round stops once the game recognises the drawing, so ``100\% ink'' means ``the round
+stopped''; earliness is measured in ink, which correlated only 0.55 with time on two classes.
+
+\paragraph{Splits and leakage prevention.} Each class is split into 24{,}000 / 3{,}000 / 3{,}000
+drawings (seed 42), identical drawings always in one split. Five countries (IN, IT, KR, SA, TH,
+the largest country of five regions outside the ten largest, chosen from counts and geography before training) are
+removed from every split and scored separately. Every decision (inputs, checkpoints, thresholds,
+trees) used validation data; for stopping and hierarchy, validation is split once per class into
+a calibration half (thresholds) and an evaluation half (reported numbers) of 100 drawings each.
+The loader refuses the test split unless called by the final evaluation, which ran once, after a
+gate that recomputed 86 validation numbers from saved checkpoints within 0.002. Models added
+afterwards could not reuse it, so we built \emph{test\_v2}: 3{,}000 drawings per class drawn
+(seed 2027) from the unused competition rows, excluding any key or stroke sequence of split v1,
+held-out countries and label conflicts. It matches split v1 (recognised 91.9\%) and was opened
+once, after a gate that reproduced 170 validation numbers.
+
+\paragraph{Training.} AdamW~\cite{loshchilov2019adamw} (learning rate $10^{-3}$, weight decay
+0.01), 500 warm-up steps then cosine decay, batches of 512 prefixes, gradient clipping at 1.0, mixed
+precision, 600{,}000 training drawings (6{,}000 per class). Each example is a prefix with ink uniform
+in $[0.05,1]$ after a random affine augmentation (rotation $\pm10^\circ$, scaling $[0.9,1.1]$, shear
+0.1; no flips, as symmetry is class-dependent). Baselines train 8 epochs of one prefix per drawing
+and the method 4 epochs of two, so both take 9{,}375 steps; the best epoch is chosen by mean top-1
+over five ink fractions on validation. Seeds 42 and 43; two Kaggle T4 GPUs, PyTorch 2.11.
+
+\paragraph{Metrics.} \emph{H1:} top-1 at 10, 25, 50, 75 and 100\% ink, and \emph{early top-1},
+their mean over 10--50\%. \emph{H2:} the stopping AUC (Sect.~\ref{sec:method}); as it is not tied to a
+threshold chosen in advance, we also report risk-controlled operating points (realised gap, accuracy and ink at $\epsilon = 2\%, 5\%$).
+\emph{H3:} reward area at precision 0.95 (primary) and 0.90, with realised precision; it measures
+information, not usefulness to a player. On test sets we give 95\% intervals from 1{,}000 paired
+bootstrap resamples of drawings; they cover test sampling, not training randomness.
+
+\paragraph{Baselines and experiments.} Stopping baselines are max softmax and margin of a standard
+classifier, a fixed-number-of-strokes rule, and an oracle answering at the first correct checkpoint.
+The hierarchy baseline is the flat rule with its own threshold. As an off-the-shelf base model we
+fine-tune torchvision's ResNet-18~\cite{he2016resnet} from ImageNet weights (grey image repeated
+over three channels) and train it from scratch, with our CNN's protocol. Table~\ref{tab:matrix}
+lists the experiments.
+
+\begin{table}[t]
+\centering
+\caption{Experiment matrix. All runs use seeds 42 and 43 and 600k training drawings unless noted.
+Method: confidence head, consistency loss and two prefixes per drawing.}
+\label{tab:matrix}
+\setlength{\tabcolsep}{3pt}
+\small
+\begin{tabular}{p{1.9cm}p{1.4cm}p{2.3cm}p{5.3cm}}
+\toprule
+Question & Model & Input & Training \\
+\midrule
+H1 leak & GRU, CNN & full\_bbox, prefix & baseline, 8 epochs \\
+& GRU & uniform & baseline, 8 epochs \\
+H2 when to guess & GRU, CNN & prefix, uniform & method (4 epochs $\times$ 2); ablation without consistency \\
+& GRU & uniform & $2\times$ steps for both (seed 42); all 2.25M drawings, 35k steps \\
+H3 hierarchy & \multicolumn{3}{p{9.1cm}}{no training: saved predictions of the baselines, four trees} \\
+Base model & ResNet-18 & prefix & ImageNet weights or scratch, 8 epochs; test\_v2 only \\
+\bottomrule
+\end{tabular}
+\end{table}

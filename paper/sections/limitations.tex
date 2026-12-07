@@ -1,0 +1,16 @@
+\section{Limitations}
+\label{sec:limits}
+
+\textbf{Scale.} We use 100 classes, two seeds and, except for one pair, a quarter of the training
+split. The models are under-trained, and the method was still improving faster than the baseline
+after 3.75 times the steps, so we cannot exclude that much longer training would close the gap.
+\textbf{The leak is reduced, not removed.} Resampling keeps the simplification facets, the
+raster's residual leak is not measured in accuracy, and the 1.2-point cost mixes leak removal with
+lost detail; only cutting prefixes from the raw strokes (about 53\,GiB) would remove it.
+\textbf{Ink is not time,} and 100\% ink is where the game stopped, so ``early'' in ink may not be
+early in a real game. \textbf{Guarantees} are marginal over drawings and assume exchangeability;
+they say nothing per class or under shift, and the tree's precision target is met only in estimate.
+\textbf{Controls.} The shape tree comes from an analysis that may include validation drawings; the
+checkpoint-selection subset overlaps the validation halves, so validation numbers are slightly
+optimistic (test numbers are not). Only five held-out countries were tested, none from Africa or
+South America, and test\_v2 comes from the same source as split v1.

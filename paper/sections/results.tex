@@ -1,0 +1,116 @@
+\section{Results and Analysis}
+\label{sec:results}
+
+Test numbers come from the single final evaluation and agree with validation within 0.2 points of
+top-1 and 0.003 of AUC; tables and figures left out for space are in the extended version.
+
+\subsection{The scale leak (H1)}
+\label{sec:res-leak}
+
+\input{tables/tab_leak}
+
+Table~\ref{tab:leak} confirms the first part of H1. Keeping the finished frame raises early top-1
+by 11.4 points (GRU) and 12.8 points (CNN) on test, and at 10\% ink it more than doubles top-1
+(10.1\% to 23.6\% for the GRU, 8.3\% to 23.4\% for the CNN). The gain vanishes at 100\% ink, where both
+inputs see the same drawing.
+
+For the residual leak in \emph{prefix} inputs (Sect.~\ref{sec:method-norm}), an audit attacked the
+inputs directly: reading the coordinate lattice recovers a prefix's size relative to the finished drawing
+within 3\% for 90.2\% of validation prefixes (33.7\% for always guessing ``full size''), still
+48.6\% from stroke end points alone, and 0.01\% after uniform resampling. Regressing the log size ratio, stored sequences exceed clean prefixes cut from raw strokes
+($R^2 \approx 0.55$ on two classes) by 0.24, resampled ones by 0.10 and rasters by 0.08. The GRU
+with uniform input loses 1.2 points of early top-1 to \emph{prefix}, an upper bound on what the
+residual leak was worth and ten times less than the full-frame effect.
+
+\input{tables/tab_ablation}
+\input{tables/tab_test_anytime}
+
+\subsection{When to guess (H2)}
+\label{sec:res-anytime}
+
+H2 is rejected. At equal compute the method's stopping AUC is below the max-softmax baseline in
+every comparison (Tables~\ref{tab:ablation} and~\ref{tab:test_anytime}): by 0.012 for the uniform
+GRU on test (0.446 against 0.458; 95\% interval $[-0.013, -0.011]$), by 0.007 for the CNN
+($[-0.008, -0.006]$) and by 0.010 for the GRU with prefix input on validation; seed ranges are below 0.003. The learned confidence adds nothing over the max softmax of the same classifier ($-0.0003$ on
+test); the margin ties with it, and a fixed-number-of-strokes rule is far behind (AUC 0.288).
+
+The ablations place the loss in the classifier, not in the stopping score. Two prefixes per drawing
+without consistency cost 0.007; the consistency loss costs another 0.005. Two prefixes halve how often each
+drawing is seen, and the models are under-trained (doubling the baseline's steps adds 0.024 AUC),
+but with both sides doubled the method still loses by 0.009. Per ink fraction, consistency improves top-1 by 0.8 points at 10
+and 25\% ink but lowers it by 1.0--2.8 points from 50\% on (75.7\% against 78.5\% at the end). Early predictions improve, as intended,
+but most of the AUC is earned after half the ink. Untested explanations are that the shared encoder trades capacity toward short prefixes,
+and that an often-wrong mid-drawing teacher propagates its errors.
+
+\subsection{Stopping with a guaranteed accuracy gap}
+\label{sec:res-risk}
+Thresholds calibrated on 10{,}000 validation drawings kept the realised gap below target in 38 of
+40 test cases (Table~\ref{tab:test_anytime}). Both misses (margin score) exceed the target by at most
+0.04 points, within sampling noise. At
+$\epsilon = 5\%$, max-softmax stopping answers after 74\% of the ink for the CNN (81.0\% accuracy
+against 84.0\% at the end) and 77\% for the GRU; at $\epsilon = 2\%$ it needs 81--84\%. The
+guarantee holds, but the saving is modest: about a quarter of the ink.
+
+\input{tables/tab_hierarchy_short}
+\input{tables/tab_replication_short}
+
+\subsection{Coarse-to-fine answers (H3)}
+\label{sec:res-hier}
+
+H3 is confirmed (Table~\ref{tab:hierarchy}). At precision 0.95 the semantic tree raises the reward
+area from 0.137 to 0.175 (GRU) and from 0.190 to 0.234 (CNN) on test, at realised precision
+0.952--0.955, and answers at 35\% of checkpoints against 23\% for flat answers (GRU). Shuffled trees
+do no better than flat answers, so the gain comes from which classes are grouped (semantic minus
+shuffled $+0.039$, interval $[0.038, 0.040]$). The shape tree comes close: the semantic tree leads
+it by 0.0095 at 0.95 and ties at 0.90. The gain sits in weather and nature, animal and clothing;
+the classes that gain most (tornado, hurricane, sweater,
+jacket, horse, zebra) start alike \emph{and} share a meaning, so the group can be named long before
+the class. Where meaning and early shape differ (a cello and a megaphone), the group is no easier
+than the class, which is why the shape tree ties.
+
+\subsection{Robustness and replication}
+\label{sec:res-robust}
+
+\paragraph{Unseen countries.} On the five held-out countries end accuracy drops by 3.6 (GRU) and
+3.1 (CNN) points and stopping AUC by 0.014--0.019, while accuracy at 10\% ink is unchanged. Thresholds still met the
+gap target in 15 of 16 cases, though the guarantee does not cover this shift, and the tree's gain
+was unchanged (Table~\ref{tab:hierarchy}), with precision 0.94 for a 0.95 target.
+\paragraph{Longer training and a base model.} Trained on all 2.25M drawings for 3.75 times the
+steps, the GRU baseline gains 0.045 AUC and reaches 83.9\% end top-1, but the method still trails
+by 0.008 (Table~\ref{tab:replication}); it was converging more slowly, so much longer training
+might narrow the gap further. Torchvision's ResNet-18 from scratch matches our CNN with four times
+the parameters, and ImageNet weights add about one point of end top-1 (84.9\% against 83.9\% on test\_v2) and
+0.013 AUC; the conclusions on stopping, risk control and the tree are unchanged.
+\paragraph{Fresh test set.} On test\_v2 every comparison of the first evaluation keeps its sign and
+size (Table~\ref{tab:replication}), including the small ones, and risk control met its target in 75
+of 76 cases. Differences also keep their sign on drawings the game did not recognise.
+
+\subsection{Error analysis}
+\label{sec:res-examples}
+
+\IfFileExists{figures/fig_qualitative.pdf}{%
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.72\linewidth]{fig_qualitative}
+\caption{Max-softmax stopping of the CNN at $\epsilon = 5\%$ (validation, seed 42). Black: ink seen
+when answering (share in brackets); grey: the rest. Top: right with less than 40\% of the ink.
+Bottom: wrong, although the finished drawing is classified correctly.}
+\label{fig:qualitative}
+\end{figure}}{}
+
+At 50\% ink the most frequent confusions are \emph{picture frame}$\to$\emph{square} (52\%),
+\emph{hurricane}$\to$\emph{tornado} (43\%), \emph{map}$\to$\emph{square} (39\%) and
+\emph{zebra}$\to$\emph{horse} (33\%). Some pairs share an outline and a meaning, which the tree
+turns into correct group answers; others share only an outline. For the CNN, 27\% of wrong answers stay in the true class's early-shape cluster (5\% by
+chance) against 23\% in its semantic group (11.5\%): early errors follow shape more than meaning.
+Across classes, the ink needed before answering correlates with
+early confusability measured before training (Spearman $\rho = 0.31$) and inversely with stroke
+count ($\rho = -0.34$); a square, told from a frame by what is \emph{not} added, is answered only
+at the end. Fig.~\ref{fig:qualitative} shows random cases: successes start with a
+distinctive part (a fan's blade, a snail's spiral); failures start with a part another class shares
+(an alarm clock's body and bells read as an angel, a jacket as a sweater until its opening is drawn).
+
+\paragraph{What did not work.} Resampling that kept stroke end points did not remove the leak; the
+learned stopping method lost everywhere, and its one apparent win, an exploratory run with twice
+the steps, came from training length alone. A float32/float64 mismatch in early risk-control code was fixed and
+left every number unchanged.
