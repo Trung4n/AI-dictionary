@@ -1,22 +1,24 @@
-% Checked online (Nov 2026): quickdraw_dataset, jhaveri2026sketchmamba, tiwari2024sketchgpt,
-% liu2019sketchgan, xu2023survey, mori2018early (no volume/pages), ringel2024early,
-% angelopoulos2021ltt, corbiere2019confidnet, deng2012hedging, kapoor2023leakage,
-% geifman2017selective. The remaining classic entries were written from memory:
-% confirm volume/pages on DBLP before submission. Keep cited claims to what each source states.
+% Checked online (Dec 2026) against arXiv, PMLR, CVF open access, the NeurIPS proceedings and
+% Crossref (DOI records): every entry with a DOI, plus jhaveri2026sketchmamba, tiwari2024sketchgpt,
+% ringel2024early, liu2019sketchgan (pages as in the CVF open-access proceedings) and
+% geifman2017selective. The ICLR entries (ha2018sketchrnn, hendrycks2017baseline,
+% loshchilov2019adamw, huang2018msdnet) and corbiere2019confidnet / guo2017calibration are standard
+% citations whose OpenReview / proceedings pages could not be fetched automatically.
+% Brand names and acronyms in titles are braced so splncs04 keeps their capitals.
 
 @misc{quickdraw_dataset,
   author       = {{Google Creative Lab}},
   title        = {The {Quick, Draw!} Dataset},
   howpublished = {\url{https://github.com/googlecreativelab/quickdraw-dataset}},
-  note         = {Released under CC BY 4.0. Accessed November 2026},
+  note         = {Released under {CC BY 4.0}. Accessed November 2026},
   year         = {2017}
 }
 
 @misc{kaggle_quickdraw,
   author       = {{Google and Kaggle}},
-  title        = {Quick, Draw! Doodle Recognition Challenge},
+  title        = {{Quick, Draw!} Doodle Recognition Challenge},
   howpublished = {\url{https://www.kaggle.com/competitions/quickdraw-doodle-recognition}},
-  note         = {Kaggle competition, file \texttt{train\_simplified}},
+  note         = {{Kaggle} competition, file \texttt{train\_simplified}},
   year         = {2018}
 }
 
@@ -29,12 +31,13 @@
 
 @article{yu2017sketchanet,
   author  = {Yu, Qian and Yang, Yongxin and Liu, Feng and Song, Yi-Zhe and Xiang, Tao and Hospedales, Timothy M.},
-  title   = {Sketch-a-Net: A Deep Neural Network that Beats Humans},
+  title   = {{Sketch-a-Net}: A Deep Neural Network that Beats Humans},
   journal = {International Journal of Computer Vision},
   volume  = {122},
   number  = {3},
   pages   = {411--425},
-  year    = {2017}
+  year    = {2017},
+  doi     = {10.1007/s11263-016-0932-3}
 }
 
 @article{eitz2012humans,
@@ -44,7 +47,8 @@
   volume  = {31},
   number  = {4},
   pages   = {44:1--44:10},
-  year    = {2012}
+  year    = {2012},
+  doi     = {10.1145/2185520.2185540}
 }
 
 @article{xu2023survey,
@@ -86,12 +90,15 @@
   year      = {2019}
 }
 
-% Volume and pages not verified, so left out.
 @article{mori2018early,
   author  = {Mori, Usue and Mendiburu, Alexander and Dasgupta, Sanjoy and Lozano, Jose A.},
   title   = {Early Classification of Time Series by Simultaneously Optimizing the Accuracy and Earliness},
   journal = {IEEE Transactions on Neural Networks and Learning Systems},
-  year    = {2018}
+  volume  = {29},
+  number  = {10},
+  pages   = {4569--4578},
+  year    = {2018},
+  doi     = {10.1109/TNNLS.2017.2764939}
 }
 
 @inproceedings{ringel2024early,
@@ -100,16 +107,19 @@
   booktitle = {Proceedings of the 41st International Conference on Machine Learning (ICML)},
   series    = {Proceedings of Machine Learning Research},
   volume    = {235},
+  pages     = {42584--42600},
   year      = {2024}
 }
 
-@misc{angelopoulos2021ltt,
-  author        = {Angelopoulos, Anastasios N. and Bates, Stephen and Cand{\`e}s, Emmanuel J. and Jordan, Michael I. and Lei, Lihua},
-  title         = {Learn then Test: Calibrating Predictive Algorithms to Achieve Risk Control},
-  eprint        = {2110.01052},
-  archivePrefix = {arXiv},
-  howpublished  = {arXiv:2110.01052},
-  year          = {2021}
+@article{angelopoulos2021ltt,
+  author  = {Angelopoulos, Anastasios N. and Bates, Stephen and Cand{\`e}s, Emmanuel J. and Jordan, Michael I. and Lei, Lihua},
+  title   = {Learn then Test: Calibrating Predictive Algorithms to Achieve Risk Control},
+  journal = {The Annals of Applied Statistics},
+  volume  = {19},
+  number  = {2},
+  pages   = {1641--1662},
+  year    = {2025},
+  doi     = {10.1214/24-AOAS1998}
 }
 
 @article{clopper1934,
@@ -119,13 +129,15 @@
   volume  = {26},
   number  = {4},
   pages   = {404--413},
-  year    = {1934}
+  year    = {1934},
+  doi     = {10.1093/biomet/26.4.404}
 }
 
 @inproceedings{geifman2017selective,
   author    = {Geifman, Yonatan and El-Yaniv, Ran},
   title     = {Selective Classification for Deep Neural Networks},
-  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  booktitle = {Advances in Neural Information Processing Systems (NIPS)},
+  volume    = {30},
   year      = {2017}
 }
 
@@ -140,6 +152,7 @@
   author    = {Corbi{\`e}re, Charles and Thome, Nicolas and Bar-Hen, Avner and Cord, Matthieu and P{\'e}rez, Patrick},
   title     = {Addressing Failure Prediction by Learning Model Confidence},
   booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume    = {32},
   year      = {2019}
 }
 
@@ -163,7 +176,8 @@
   title     = {Hedging Your Bets: Optimizing Accuracy-Specificity Trade-offs in Large Scale Visual Recognition},
   booktitle = {IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
   pages     = {3450--3457},
-  year      = {2012}
+  year      = {2012},
+  doi       = {10.1109/CVPR.2012.6248086}
 }
 
 @article{kapoor2023leakage,
@@ -173,7 +187,8 @@
   volume  = {4},
   number  = {9},
   pages   = {100804},
-  year    = {2023}
+  year    = {2023},
+  doi     = {10.1016/j.patter.2023.100804}
 }
 
 @article{douglas1973,
@@ -183,7 +198,8 @@
   volume  = {10},
   number  = {2},
   pages   = {112--122},
-  year    = {1973}
+  year    = {1973},
+  doi     = {10.3138/FM57-6770-U75U-7727}
 }
 
 @inproceedings{he2016resnet,
@@ -191,7 +207,8 @@
   title     = {Deep Residual Learning for Image Recognition},
   booktitle = {IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
   pages     = {770--778},
-  year      = {2016}
+  year      = {2016},
+  doi       = {10.1109/CVPR.2016.90}
 }
 
 @inproceedings{cho2014gru,
@@ -199,7 +216,8 @@
   title     = {Learning Phrase Representations using {RNN} Encoder--Decoder for Statistical Machine Translation},
   booktitle = {Proceedings of the 2014 Conference on Empirical Methods in Natural Language Processing (EMNLP)},
   pages     = {1724--1734},
-  year      = {2014}
+  year      = {2014},
+  doi       = {10.3115/v1/D14-1179}
 }
 
 @inproceedings{loshchilov2019adamw,
